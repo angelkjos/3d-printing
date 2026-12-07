@@ -1,8 +1,8 @@
-// Under-stem GoPro-style mount (replaces the top half of an out-front light bracket)
-// ---------------------------------------------------------------------------------
-// Bolts to the two threaded holes under the stem with M5 countersunk screws and
-// gives GoPro hinge fingers underneath. The existing lower half (the GoPro fingers
-// with the CatEye light clip) pins straight on with its original bolt.
+// Under-stem GoPro mount, 2 fingers
+// ---------------------------------
+// Bolts to the two threaded holes under the stem (M5 bolts with washers) and gives
+// 2-finger GoPro hinge fingers underneath. The existing 3-finger light clip pins on
+// with its original bolt.
 //
 // Coordinates (as mounted):  +X = forward (away from the steerer),
 //                            +Y = sideways, +Z = up. z = 0 is the face against the stem.
@@ -10,134 +10,115 @@
 //
 // Print: PETG, 0.2 mm layers, 4+ walls, 40%+ infill, no supports.
 
-/* [Which half do you need?] */
-// Count the fingers on the light-clip piece you are keeping: if it has 2, print "3prong"; if it has 3, print "2prong".
-part = "3prong"; // ["3prong", "2prong"]
-
 /* [Stem bolts] */
-bolt_spacing   = 18;    // centre-to-centre distance between the two stem holes (along the stem)
-bolt_hole_d    = 5.5;   // M5 clearance
-cs_head_d      = 10.4;  // M5 countersunk head is 10 mm; a little over so it sits flush
-head_channel_d = 11.2;  // clear path below each screw so the screw and hex key can get in from underneath
+bolt_spacing = 18;    // centre-to-centre distance between the two stem holes (along the stem)
+bolt_hole_d  = 5.5;   // M5 clearance
+washer_d     = 12;    // washer outer diameter; the flat seat and access channel are sized from this
 
 /* [Plate] */
-plate_t      = 5;    // thickness of the plate that sits against the stem
-plate_w      = 18;   // width (side to side)
-rear_margin  = 7;    // material behind the rear bolt centre
-corner_r     = 3;
-// Lowers the top face forward of the front bolt, so the plate clears the stem where it curves up. 0 = flat.
-front_relief = 1.5;
+plate_t     = 5;     // thickness of the plate that sits against the stem
+plate_w     = 15;    // width (side to side); needs to be at least the washer diameter + ~3 mm
+rear_margin = 7.5;     // plate behind the rear bolt centre
+edge_r      = 1.2;   // rounding on all outside edges
+riser_flare = 3;     // how far the riser flares out past the fingers where it meets the plate
 
 /* [Hinge position] */
 // Hinge pin distance forward of the midpoint between the two bolts.
-pivot_forward = 20;
+pivot_forward = 21;
 // Hinge pin distance below the underside of the plate.
 pivot_drop    = 10;
 
 /* [GoPro fingers] */
-finger_t  = 3.0;   // finger thickness
-slot_w    = 3.3;   // slot width (a little loose for PETG)
-finger_r  = 7.5;   // outer radius of the fingers around the pin
-hinge_d   = 5.4;   // M5 pin hole
-nut_af    = 8.2;   // M5 nut across flats + clearance (3prong only)
-nut_depth = 4.2;
-boss_t    = 4.5;   // nut boss thickness outside the outer finger (3prong only)
-boss_r    = 6.6;
+finger_t = 3.0;   // finger thickness
+slot_w   = 3.3;   // centre slot (takes the middle finger of the light clip)
+finger_r = 7.5;   // outer radius of the fingers around the pin
+swing_r  = 8.8;   // clearance radius for the light clip's fingers as it tilts
+hinge_d  = 5.4;   // M5 pin hole
 
-$fn = 64;
+$fn = 96;
 eps = 0.01;
 
 front_bolt_x = bolt_spacing / 2;
 rear_bolt_x  = -bolt_spacing / 2;
+pivot_x      = pivot_forward;
 pivot_z      = -plate_t - pivot_drop;
-// Fingers stop just in front of the front screw's access channel
-trim_x       = front_bolt_x + head_channel_d / 2 + 0.2;
-plate_front  = pivot_forward + finger_r;
+stack_w      = 2 * finger_t + slot_w;
+channel_d    = washer_d + 1;
+rear_c_x     = rear_bolt_x - rear_margin + plate_w / 2;   // centre of the rear rounding
 
-assert(pivot_forward - trim_x >= hinge_d / 2 + 2,
-       "pivot_forward too small: the hinge would run into the front screw's access channel");
+assert(pivot_x - (front_bolt_x + channel_d / 2) >= hinge_d / 2 + 2,
+       "pivot_forward too small: the hinge would run into the front bolt's washer channel");
 
-n_fingers = part == "3prong" ? 3 : 2;
-stack_w   = n_fingers * finger_t + (n_fingers - 1) * slot_w;
+// ---------- helpers ----------
 
-// Y centres of the slots (gaps between fingers)
-slot_ys = part == "3prong"
-    ? [-(finger_t + slot_w) / 2, (finger_t + slot_w) / 2]
-    : [0];
+module at_pivot() { translate([pivot_x, 0, pivot_z]) rotate([90, 0, 0]) children(); }
 
-module y_cyl(r, h, y0 = 0) {      // cylinder along Y centred on the pivot
-    translate([pivot_forward, y0, pivot_z]) rotate([90, 0, 0]) cylinder(r = r, h = h, center = true);
-}
-
-module xz_profile(h) {             // extrude a 2D (x, z) profile along Y
-    rotate([90, 0, 0]) linear_extrude(height = h, center = true) children();
-}
-
-module plate() {
-    translate([0, 0, -plate_t])
-    linear_extrude(plate_t)
-        offset(r = corner_r) offset(delta = -corner_r)
-            translate([rear_bolt_x - rear_margin, -plate_w / 2])
-                square([plate_front - (rear_bolt_x - rear_margin), plate_w]);
-}
-
-module riser() {
+// Plan outline of the plate: wide and round at the bolts, tapering to the finger radius at the front.
+module plate_outline(inset = 0) {
     hull() {
-        translate([trim_x, -stack_w / 2, -plate_t - eps])
-            cube([plate_front - trim_x, stack_w, eps]);
-        intersection() {
-            y_cyl(finger_r, stack_w);
-            translate([trim_x, -50, -100]) cube([100, 100, 200]);
-        }
+        translate([rear_c_x, 0]) circle(r = plate_w / 2 - inset);
+        translate([front_bolt_x, 0]) circle(r = plate_w / 2 - inset);
+        translate([pivot_x, 0]) circle(r = finger_r - inset);
     }
 }
 
-module nut_boss() {
-    if (part == "3prong")
-        hull() {
-            y_cyl(boss_r, boss_t, stack_w / 2 + boss_t / 2);
-            // tie the boss up into the riser so it is not just hanging on the outer finger
-            translate([pivot_forward - boss_r + 1, stack_w / 2, -plate_t - eps])
-                cube([2 * boss_r - 2, boss_t, eps]);
-        }
+// ---------- solid body (convex cores, rounded with a sphere) ----------
+
+module plate_core() {
+    translate([0, 0, -plate_t + edge_r])
+        linear_extrude(plate_t - 2 * edge_r) plate_outline(edge_r);
+}
+
+// Body that flows from the underside of the plate down into the finger stack.
+module riser_core() {
+    hull() {
+        translate([0, 0, -plate_t + edge_r])
+            linear_extrude(eps)
+                intersection() {
+                    plate_outline(edge_r + 1.5);
+                    // starts just in front of the front bolt's channel, a bit wider than the fingers
+                    translate([front_bolt_x + channel_d / 2 + 0.5, -(stack_w / 2 + riser_flare)])
+                        square([100, stack_w + 2 * riser_flare]);
+                }
+        at_pivot() cylinder(r = finger_r - edge_r, h = stack_w + 2 - 2 * edge_r, center = true);
+    }
 }
 
 module body() {
-    union() { plate(); riser(); nut_boss(); }
+    minkowski() { plate_core(); sphere(r = edge_r, $fn = 24); }
+    minkowski() { riser_core(); sphere(r = edge_r, $fn = 24); }
 }
 
+// ---------- cuts ----------
+
 module cuts() {
-    // stem bolts: through hole, countersink, and an open channel below for the screw head and key
     for (x = [rear_bolt_x, front_bolt_x]) translate([x, 0, 0]) {
+        // bolt hole
         translate([0, 0, -50]) cylinder(d = bolt_hole_d, h = 100);
-        translate([0, 0, -plate_t - eps])
-            cylinder(d1 = cs_head_d, d2 = bolt_hole_d, h = (cs_head_d - bolt_hole_d) / 2 + eps);
-        translate([0, 0, -plate_t - 100]) cylinder(d = head_channel_d, h = 100);
+        // open channel below for the bolt head + washer and the hex key; leaves a flat washer seat
+        translate([0, 0, -plate_t - 100]) cylinder(d = channel_d, h = 100);
+        // small chamfer where the channel meets the seat
+        translate([0, 0, -plate_t - 0.6]) cylinder(d1 = channel_d + 1.2, d2 = channel_d, h = 0.6 + eps);
     }
 
-    // relief on the top face in front of the front bolt (45 deg, prints fine upside down)
-    if (front_relief > 0)
-        xz_profile(plate_w + 2) polygon([
-            [trim_x, 1], [trim_x, 0],
-            [trim_x + front_relief, -front_relief],
-            [plate_front + 10, -front_relief], [plate_front + 10, 1]
-        ]);
-
-    // slots for the mating fingers (with room for them to swing)
-    for (y = slot_ys) {
-        y_cyl(finger_r + 1, slot_w, y);
-        translate([pivot_forward - finger_r - 1, y - slot_w / 2, pivot_z - 50])
-            cube([2 * finger_r + 2, slot_w, 50]);
+    // flat outer faces on the fingers, clear for the light clip's outer fingers to swing
+    for (s = [-1, 1]) {
+        translate([0, s * (stack_w / 2 + 25), 0])
+            at_pivot() cylinder(r = swing_r, h = 50, center = true);
+        translate([pivot_x - swing_r, s > 0 ? stack_w / 2 : -stack_w / 2 - 50, pivot_z - 50])
+            cube([2 * swing_r, 50, 50]);
     }
 
-    // hinge pin
-    y_cyl(hinge_d / 2, 100);
+    // centre slot for the light clip's middle finger
+    at_pivot() cylinder(r = swing_r, h = slot_w, center = true);
+    translate([pivot_x - swing_r, -slot_w / 2, pivot_z - 50]) cube([2 * swing_r, slot_w, 50]);
 
-    // M5 nut trap
-    if (part == "3prong")
-        translate([pivot_forward, stack_w / 2 + boss_t - nut_depth, pivot_z])
-            rotate([-90, 0, 0]) rotate([0, 0, 30])
-                cylinder(d = nut_af / cos(30), h = nut_depth + 1, $fn = 6);
+    // hinge pin hole, with a small chamfer on each outer face
+    at_pivot() cylinder(d = hinge_d, h = 50, center = true);
+    for (s = [-1, 1])
+        translate([pivot_x, s * (stack_w / 2 + eps), pivot_z])
+            rotate([s > 0 ? -90 : 90, 0, 0])
+                translate([0, 0, -0.6]) cylinder(d1 = hinge_d, d2 = hinge_d + 1.2, h = 0.6 + eps);
 }
 
 module mount() { difference() { body(); cuts(); } }

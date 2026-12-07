@@ -1,46 +1,41 @@
 # Under-stem GoPro mount
 
 Replaces the top half of an under-stem light bracket. It bolts to the two threaded
-holes under the stem and has GoPro hinge fingers underneath. The original lower half,
-with the light clip, pins straight on with its original bolt.
+holes under the stem and has 2-finger GoPro hinge fingers underneath. The original
+3-finger light clip pins straight on with its original bolt.
 
 ![preview](preview.png)
 
-Top row: `3prong` · bottom row: `2prong` (side / top / underside, as mounted, front to the right)
+Side · top · underside · front, as mounted (front of the bike to the right in the side view).
 
-## Which STL?
-
-Count the fingers on the light-clip piece you are keeping:
-
-| Light clip has | Print |
-|---|---|
-| 2 fingers | `stem_gopro_mount_3prong.stl` (has an M5 nut trap) |
-| 3 fingers | `stem_gopro_mount_2prong.stl` |
+File to print: `stem_gopro_mount.stl`
 
 ## Key dimensions (all editable in `stem_gopro_mount.scad`)
 
-- Stem bolt spacing: **18 mm** centre to centre, M5 countersunk screws
-- Hinge pin: **20 mm** in front of the midpoint between the bolts (11 mm in front of the front bolt), **10 mm** below the plate
-- Plate: 5 mm thick, 18 mm wide, 44.5 mm long
+- Stem bolts: **18 mm** centre to centre, M5 bolts with washers sitting on a flat seat (no countersink)
+- Plate: **15 mm** wide, 5 mm thick, flat top, rounded edges
+- Hinge pin: **21 mm** in front of the midpoint between the bolts (12 mm in front of the front bolt), **10 mm** below the plate
 
-The hinge can't sit any further back. The front screw goes in from underneath, so it
-needs a clear 11 mm channel straight below it, and the fingers have to start in front
-of that channel.
+The hinge can't sit any further back. The front bolt and washer go in from underneath,
+so they need a clear 13 mm channel straight below them, and the fingers have to start in
+front of that channel.
+
+`plate_w` should stay at least the washer diameter + ~3 mm. With 10 mm washers,
+set `washer_d = 10` and you can go down to about 13 mm.
 
 ## Printing
 
 - PETG, 0.2 mm layers, 4+ walls, 40%+ infill
-- The STLs are already oriented: stem face on the bed, fingers up, no supports
+- The STL is already oriented: stem face on the bed, fingers up, no supports
 
 ## Fitting
 
-1. Screw the plate to the stem first (3 mm hex key through the channel under each screw).
+1. Bolt the plate to the stem first (hex key straight up through the channel under each bolt).
 2. Then pin on the light clip with the original bolt.
-3. The plate is 5 mm thick. Make sure the screws still get at least 6 mm of thread in the stem.
+3. The plate adds 5 mm, so the stem bolts probably need to be about 5 mm longer than the ones in there now.
 
 ## Regenerating
 
 ```sh
-openscad -D 'part="3prong"' -o stem_gopro_mount_3prong.stl stem_gopro_mount.scad
-openscad -D 'part="2prong"' -o stem_gopro_mount_2prong.stl stem_gopro_mount.scad
+openscad -o stem_gopro_mount.stl stem_gopro_mount.scad
 ```
