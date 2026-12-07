@@ -20,7 +20,6 @@ plate_t     = 5;     // thickness of the plate that sits against the stem
 plate_w     = 15;    // width (side to side); needs to be at least the washer diameter + ~3 mm
 rear_margin = 7.5;     // plate behind the rear bolt centre
 edge_r      = 1.2;   // rounding on all outside edges
-riser_flare = 3;     // how far the riser flares out past the fingers where it meets the plate
 
 /* [Hinge position] */
 // Hinge pin distance forward of the midpoint between the two bolts.
@@ -32,7 +31,7 @@ pivot_drop    = 10;
 finger_t = 3.0;   // finger thickness
 slot_w   = 3.3;   // centre slot (takes the middle finger of the light clip)
 finger_r = 7.5;   // outer radius of the fingers around the pin
-swing_r  = 8.8;   // clearance radius for the light clip's fingers as it tilts
+swing_r  = 8.5;   // clearance radius for the light clip's fingers as it tilts (kept tight: more material at the finger roots)
 hinge_d  = 5.4;   // M5 pin hole
 
 $fn = 96;
@@ -75,10 +74,10 @@ module riser_core() {
         translate([0, 0, -plate_t + edge_r])
             linear_extrude(eps)
                 intersection() {
-                    plate_outline(edge_r + 1.5);
-                    // starts just in front of the front bolt's channel, a bit wider than the fingers
-                    translate([front_bolt_x + channel_d / 2 + 0.5, -(stack_w / 2 + riser_flare)])
-                        square([100, stack_w + 2 * riser_flare]);
+                    // full plate width, so the sides run straight down into the fingers
+                    plate_outline(edge_r);
+                    // starts just in front of the front bolt's channel
+                    translate([front_bolt_x + channel_d / 2 + 0.5, -50]) square([100, 100]);
                 }
         at_pivot() cylinder(r = finger_r - edge_r, h = stack_w + 2 - 2 * edge_r, center = true);
     }
